@@ -1,7 +1,7 @@
 // 保质期管家 Pro Max — Service Worker
-// 应用版本：1.9.27（2026-12-20）
+// 应用版本：1.9.28（2026-12-20）
 // 版本更新时请修改 CACHE_VERSION，旧缓存会自动清理
-const CACHE_VERSION = 'expiry-manager-v1.9.27-touch-motion-20261220-1';
+const CACHE_VERSION = 'expiry-manager-v1.9.28-emptystate-20261220-1';
 
 // 核心本地资源：确保离线可用
 const CORE_CACHE = [

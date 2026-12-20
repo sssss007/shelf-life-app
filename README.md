@@ -1,6 +1,6 @@
 # 保质期管家 Pro Max
 
-**当前版本：1.9.27（跟手优化：按下即达 / 拖动零延迟 / 进出场动画）**
+**当前版本：1.9.28（修复清空后示例商品回填 + 底部安全区留白）**
 
 一个面向手机浏览器、GitHub Pages 和 Android WebView的本地商品保质期管理工具。
 
@@ -18,6 +18,13 @@
 - PWA / GitHub Pages 支持
 - Service Worker 离线缓存
 - 数据使用 `localStorage` 保存，不依赖服务器数据库
+
+### v1.9.28 清空后不再回填示例 / 底部安全区只算一次（2026-12-20）
+- **为什么清空了还在**：旧版 `onMounted` 里只要 `products.length === 0` 就自动塞回两条示例（伊利蓝莓牛奶 / 雀巢咖啡）。用户清空所有数据、或删光最后一件商品，下次重开又被灌回，看起来像清除失败
+- **修复**：删掉“空列表就自动塞示例”的逻辑。只有第一次打开（localStorage 没有 `sp_pro_max_v3`）时写入空数组，之后空列表只显示空状态，不再自动加回任何商品
+- **旧数据一次性迁移**：如果检测到旧版原样回填的那组示例（id 1/2、两条名称与条码都匹配），启动时自动清掉并把记忆库里的两条条码记忆一起删掉；用户自己录入的商品（含测试用自定义商品）不受影响
+- **底部空白**：iPhone 独立窗口里 `.dock-enter` 的 `bottom` 已经包含 `env(safe-area-inset-bottom)`，外层又叠了一层 `padding-bottom: var(--sab)`，等于底部安全区算了两次（约多 34px 空白）。已把外层 padding-bottom 设 0，只保留 `1rem + safe-area` 这一份；主内容 `padding-bottom:128px` 保留，末张卡片仍不会被 Dock 挡
+- 配套：`manifest.json` / `sw.js` 升到 1.9.28；`CACHE_VERSION` = `expiry-manager-v1.9.28-emptystate-20261220-1`
 
 ### v1.9.27 跟手优化：按下即达 / 拖动零延迟 / 进出场（2026-12-20）
 - **按下反馈不再等 220ms**：`.spring-touch:active` + JS `.is-pressed` 走 35ms 快通道（pointerdown 同帧挂状态，pointerup / pointercancel / blur / scroll 清掉）；松手仍用 0.26s 弹性回归
@@ -219,7 +226,7 @@
 当前缓存版本：
 
 ```js
-const CACHE_VERSION = 'expiry-manager-v1.9.27-touch-motion-20261220-1';
+const CACHE_VERSION = 'expiry-manager-v1.9.28-emptystate-20261220-1';
 ```
 
 策略：

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>保质期管家 Pro Max v1.9.27</title>
+    <title>保质期管家 Pro Max v1.9.28</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-512.png">
@@ -206,7 +206,7 @@
     padding-right: calc(16px + var(--sar)) !important;
   }
   #app{ padding-top: calc(60px + var(--sat)) !important; }
-  #app > .dock-enter{ padding-bottom: var(--sab) !important; }
+  #app > .dock-enter{ padding-bottom: 0 !important; }   /* v1.9.28：.dock-enter 的 bottom 已含 safe-area，不能再叠加第二层 padding-bottom */
   .search-sticky-wrap{ top: auto; }      /* 性能：页面块独立成"布局岛"——切换时只重排它自己，不牵动整页 ✓
      （不用 paint ✗ 免得裁掉下拉菜单 ✓） */
   .space-y-4{ contain: layout style paint; }
@@ -371,7 +371,7 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
 
     <style id="ios27-theme">
         /* ============================================================
-           v1.9.27 · iOS 27 全面适配：Liquid Glass 材质层
+           v1.9.28 · iOS 27 全面适配：Liquid Glass 材质层
            玻璃 = 导航与控件；内容 = 轻透的圆角纸面卡片。
            只加样式与一个 toast class，不改功能逻辑；Dock 拖动保留。
            ============================================================ */
@@ -530,7 +530,7 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
         }
 
         /* ============================================================
-           v1.9.27 · 跟手优化 + 进出场动效
+           v1.9.28 · 跟手优化 + 进出场动效
            只让 transform / opacity 动；按下立即有反应，Dock 拖动零延迟。
            ============================================================ */
         body.ios27 .spring-touch {
@@ -619,7 +619,7 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
             <div class="flex flex-col">
                 <div class="flex items-center space-x-1.5">
                     <h1 class="text-base font-bold tracking-tight whitespace-nowrap gradient-text">保质期管家</h1>
-                    <span class="hidden min-[340px]:inline-block text-[10px] bg-apple-blue/10 text-apple-blue px-2 py-0.5 rounded-full font-extrabold">v1.9.27</span>
+                    <span class="hidden min-[340px]:inline-block text-[10px] bg-apple-blue/10 text-apple-blue px-2 py-0.5 rounded-full font-extrabold">v1.9.28</span>
                 </div>
             </div>
         </div>
@@ -643,7 +643,7 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
                 <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-apple-blue to-apple-indigo flex items-center justify-center text-white text-xl shadow-lg shadow-apple-blue/20">📦</div>
                 <div class="flex flex-col">
                     <h1 class="text-lg font-black tracking-tight gradient-text">保质期管家</h1>
-                    <span class="text-[10px] text-apple-blue font-bold tracking-widest uppercase opacity-80">Fluid Pro v1.9.27</span>
+                    <span class="text-[10px] text-apple-blue font-bold tracking-widest uppercase opacity-80">Fluid Pro v1.9.28</span>
                 </div>
             </div>
             <nav class="relative px-4 space-y-2">
@@ -1194,7 +1194,7 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
             watch(currentTab, (newTab) => {
                 if (mainRef.value) { mainRef.value.scrollTop = 0; scrollY.value = 0; statsCollapsed.value = false; lastScrollY = 0; showBarsNow(); }
                 if (newTab !== 'expired') expiredFilter.value = 'all';
-                // v1.9.27：切页入场。watch 默认 pre，在 Vue 应用 DOM 更新前加 class，
+                // v1.9.28：切页入场。watch 默认 pre，在 Vue 应用 DOM 更新前加 class，
                 // 新一帧直接以动画起点渲染；重复切换会先移除再强制重排来重启动画。
                 const pageHost = document.querySelector('.page-switch-host');
                 if (pageHost) {
@@ -1971,8 +1971,11 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
             onMounted(() => {
                 const loader = document.getElementById('app-loading');
                 if (loader) loader.style.display = 'none';
+                let hasStoredProducts = false;
                 try {
-                    const _p = safeParse(localStorage.getItem('sp_pro_max_v3'), []); products.value = Array.isArray(_p) ? _p : [];
+                    const rawProducts = localStorage.getItem('sp_pro_max_v3');
+                    hasStoredProducts = rawProducts !== null;
+                    const _p = safeParse(rawProducts, []); products.value = Array.isArray(_p) ? _p : [];
                     const _m = safeParse(localStorage.getItem('sp_memory_db_v1'), {}); memoryDB.value = (_m && typeof _m === 'object' && !Array.isArray(_m)) ? _m : {};
                     settings.value = Object.assign({ autoCleanExpired: false, autoCleanDays: 7, remindDays: 7 }, safeParse(localStorage.getItem('sp_settings_v1'), {}));
                 } catch(e) { products.value = []; memoryDB.value = {}; }
@@ -1998,14 +2001,20 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
                 if (migrated) { saveData(); saveMemoryData(); }
                 saveSettings();
 
-                if (products.value.length === 0) {
-                    const now = new Date();
-                    products.value = [
-                        { id: '1', name: '伊利蓝莓牛奶', cat: '饮料', sl: 6, slUnit: 'month', pd: getFormatDate(new Date(now.getFullYear(), now.getMonth()-6, now.getDate())), ed: getFormatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate())), loc: '冰箱冷藏', bar: '6907992520803', note: '' },
-                        { id: '2', name: '雀巢咖啡', cat: '饮料', sl: 12, slUnit: 'month', pd: getFormatDate(new Date(now.getFullYear(), now.getMonth()-12, now.getDate())), ed: getFormatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate())), loc: '卧室', bar: '6917878045481', note: '' }
-                    ];
-                    memoryDB.value['6907992520803'] = { name: '伊利蓝莓牛奶', cat: '饮料', sl: 6, slUnit: 'month' };
-                    memoryDB.value['6917878045481'] = { name: '雀巢咖啡', cat: '饮料', sl: 12, slUnit: 'month' };
+                // v1.9.28：旧版只要列表为空就自动灌回两条示例（伊利蓝莓牛奶 / 雀巢咖啡），
+                // 所以用户清空或删光后重开又会出现。现在不再自动新增任何示例；
+                // 同时把旧版灌回那组原样未改的示例一次性清掉，清完就是真的空列表。
+                const isLegacySeedPair = hasStoredProducts && products.value.length === 2 &&
+                    products.value.some(x => x && x.id === '1' && x.name === '伊利蓝莓牛奶' && String(x.bar || '') === '6907992520803') &&
+                    products.value.some(x => x && x.id === '2' && x.name === '雀巢咖啡' && String(x.bar || '') === '6917878045481');
+                if (isLegacySeedPair) {
+                    products.value = [];
+                    delete memoryDB.value['6907992520803'];
+                    delete memoryDB.value['6917878045481'];
+                    saveData(); saveMemoryData();
+                    updateAppBadge();
+                } else if (!hasStoredProducts) {
+                    // 第一次打开只保存空状态；空列表的空态引导会告诉用户自己录入。
                     saveData(); saveMemoryData();
                 }
                 autoCleanExpiredMemory();
@@ -2211,7 +2220,7 @@ var Vue=function(e){"use strict";function t(e,t){const n=Object.create(null),o=e
 </script>
 
 <script id="ios27-press-feedback">
-/* v1.9.27 · 跟手按压反馈：触屏的 :active 在部分 Safari 上会迟一拍，
+/* v1.9.28 · 跟手按压反馈：触屏的 :active 在部分 Safari 上会迟一拍，
    这里在 pointerdown 的同一次事件里直接挂 .is-pressed（只改 transform/opacity）。
    与 Dock 自己的按下/拖动状态互不干扰。 */
 (function () {
